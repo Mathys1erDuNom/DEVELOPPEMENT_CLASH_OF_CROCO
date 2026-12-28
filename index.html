@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2a1d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Clash of Croco</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; background: #1c2614; color: #eef3e0; font: 14px system-ui, sans-serif; }
+    #game { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+    #game canvas { display: block; }
+    .float { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 800; font-size: 16px; text-shadow: 0 2px 0 #000, 0 0 4px #000; white-space: nowrap; }
+    #panel { width: clamp(260px, 24vw, 340px); overflow-y: auto; padding: 12px; background: linear-gradient(#3a2a1a, #2a1d12); border-left: 6px solid #6d4a26; box-shadow: inset 4px 0 0 #8b6a3a; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 15px; margin: 16px 0 6px; color: #ffd84a; text-transform: uppercase; letter-spacing: .05em; }
+    .res { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+    .res-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; }
+    .res-row > span { white-space: nowrap; }
+    button { display: block; width: 100%; margin: 4px 0; padding: 6px 8px; text-align: left; font: inherit; color: #1c2614;
+      background: linear-gradient(#e9f2c4, #c7da8e); border: 3px solid #2b1d14; border-radius: 10px; box-shadow: 0 3px 0 #2b1d14; font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { background: #eaf6c4; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.sel { background: #ffd84a; border-color: #a08000; }
+    button { display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 8px; }
+    button img { grid-row: span 2; width: 40px; height: 40px; object-fit: contain; }
+    button:not(:has(img)) { display: block; }
+    button small { display: block; color: #4a5a30; }
+    .res img, img.i { width: 26px; height: 26px; vertical-align: middle; }
+    .sel-box { background: #1f160d; border: 2px solid #ffe066; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+    .sel-box h2 { margin-top: 0; }
+    .lvl { color: #ffe066; letter-spacing: 2px; }
+    .army { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; font-weight: bold; }
+    .troop { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+    .tbox { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 4px 2px; background: rgba(0, 0, 0, .25); border: 2px solid #6d4a26; border-radius: 10px; }
+    .tbox img { width: 30px; height: 30px; }
+    .queue img { width: 20px; height: 20px; vertical-align: middle; } /* troops in training: small icons */
+    .tbox small { color: #ffe066; font-size: 11px; font-weight: normal; text-transform: uppercase; }
+    .troop > b { font-size: 16px; }
+    .army-sheet { display: none; } /* desktop: the army is already in the side panel; mobile shows it as a sheet */
+    .res .armypill { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+    .train-row { display: flex; gap: 6px; align-items: stretch; }
+    .train-row > button:first-child { flex: 1; }
+    /* Historique des attaques: one card per attack, each line its own piece of info */
+    .hist { display: flex; flex-direction: column; gap: 5px; padding: 8px 0; border-bottom: 1px solid #4a3320; }
+    .hist:last-child { border-bottom: 0; }
+    .hist-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .hist-head small { color: #b8c890; font-size: 11px; }
+    .hist-troops, .hist-stats, .hist-loot { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+    .hist-troops span { background: rgba(0,0,0,.3); border-radius: 6px; padding: 1px 6px; color: #e8e0c8; }
+    .hist-stats { font-weight: bold; color: #ffe066; }
+    .hist-stars { letter-spacing: 1px; }
+    .hist-loot { color: #ff9a8a; }
+    /* Améliorer list: every row the same small size, whatever the building sprite's natural size */
+    .upg { align-items: center; gap: 8px; min-height: 56px; }
+    .upg > span { flex: 1 1 0; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; font-size: 12px; }
+    .upg img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+    .upg button { width: auto; flex: none; min-height: 0; margin: 0; padding: 6px 12px; font-size: 13px; }
+    .prog { height: 10px; background: rgba(0, 0, 0, .35); border: 2px solid #1d6fa3; border-radius: 6px; overflow: hidden; margin: 2px 0 8px; }
+    .prog b { display: block; height: 100%; background: linear-gradient(#8fd0f5, #1d6fa3); } /* unlock progress bar */
+    button.info { width: 34px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; font: italic 700 18px Georgia, serif; border-radius: 50%; align-self: center; height: 34px; }
+    .stats { background: #f4ecd0; color: #2b1d14; border: 2px solid #2b1d14; border-radius: 8px; padding: 6px 8px; margin: 0 0 6px; font-size: 12px; line-height: 1.5; }
+    span.up { display: block; color: #1f6a1f; font-weight: 600; }
+    span.up b { color: #138a13; }
+    span.up em { font-style: normal; background: #c9f0b0; border-radius: 6px; padding: 0 4px; margin-left: 2px; }
+    span.same { display: block; color: #8a8a7a; }
+    #screen { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: radial-gradient(#3f5a2a, #1c2614); }
+    #screen .card { max-width: 380px; width: 100%; text-align: center; background: linear-gradient(#3a2a1a, #2a1d12); border: 4px solid #6d4a26; border-radius: 16px; padding: 24px; }
+    #screen h1 { font-size: 28px; }
+    #screen button, a.discord { display: block; width: 100%; margin: 10px 0; text-align: center; }
+    a.discord, button.discord { padding: 12px; border-radius: 10px; background: #5865f2; color: #fff; font-weight: 700; text-decoration: none; border: 3px solid #2b1d14; }
+    #settings { position: fixed; top: 10px; left: 10px; z-index: 30; }
+    #settings .gear { display: inline-block; width: auto; margin: 0; padding: 6px 12px; font-size: 14px; border-radius: 20px; background: #d6e6a0; }
+    #settings .sp { display: none; position: absolute; top: calc(100% + 8px); left: 0; width: 240px; flex-direction: column; gap: 10px; padding: 10px; background: rgba(28, 20, 12, .95); border: 2px solid #6d4a26; border-radius: 12px; }
+    #settings.open .sp { display: flex; }
+    #settings .who { display: flex; align-items: center; gap: 8px; }
+    #settings .who img { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+    #settings .who button { flex: 1; margin: 0; padding: 6px 8px; background: #d23a2a; color: #fff; border-color: #6a1410; }
+    #settings .sound { display: flex; flex-direction: column; gap: 6px; }
+    #settings .sound button { margin: 0; }
+    #settings .sound input { width: 100%; }
+    .menus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+    .menus > :nth-child(n+3) { grid-column: 1 / -1; } /* Attaquer and Récolter take a full row */
+    .menus button.menu-btn { background-color: #d6e6a0; } /* solid fallback under the gradient: the gradient sometimes fails to paint after a reload */
+    .menus button.menu-btn { display: block; flex: 1; text-align: center; font-size: 16px; padding: 10px 6px; margin: 0; }
+    .menu-box { background: rgba(0,0,0,.25); border: 2px solid #6d4a26; border-radius: 10px; padding: 4px 8px 8px; margin-bottom: 8px; }
+    button.cancel-x { display: block; text-align: center; background: #d23a2a; color: #fff; border-color: #6a1410; font-size: 16px; }
+    button.cancel-x:hover:not(:disabled) { background: #e8503e; }
+    .menus .arr { font-style: normal; }
+    .drop { animation: drop .25s ease-out; transform-origin: top; }
+    @keyframes drop { from { opacity: 0; transform: scaleY(.6) translateY(-8px); } }
+    button.cat { display: flex; align-items: center; gap: 8px; margin-top: 6px; background: linear-gradient(#d6c08a, #b89a58); font-size: 15px; }
+    button.cat span { background: #2b1d14; color: #ffd84a; border-radius: 10px; padding: 0 7px; font-size: 12px; }
+    button.cat b { margin-left: auto; }
+    button.cat.open { background: #ffd84a; }
+    button.unlock { background: linear-gradient(#e6f7ff, #8fd0f5); border-color: #1d6fa3; } /* can be unlocked now */
+    button.unlock:disabled { opacity: .7; } /* still unlockable, just not affordable or busy */
+    button.off { background: #c9c3b4; border-color: #7a7468; opacity: .6; } /* barracks level too low */
+    .cat-items { padding-left: 10px; border-left: 3px solid #6d4a26; margin-left: 6px; }
+    /* scrollable lists: native scrollbar hidden, our own always-visible bar drawn beside it (see updateBars in ui.ts) */
+    .scroll-wrap { position: relative; }
+    .scroll { max-height: 46vh; overflow-y: auto; padding-right: 16px; overscroll-behavior: contain; scrollbar-width: none; }
+    .deploy { scrollbar-width: none; overscroll-behavior: contain; }
+    .scroll::-webkit-scrollbar, .deploy::-webkit-scrollbar { display: none; }
+    .player { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; border-bottom: 1px solid #c8b080; }
+    .player img { width: 32px; height: 32px; border-radius: 50%; }
+    .player b { flex: 1; }
+    .player button { width: auto; margin: 0; flex: 1 0 auto; }
+    /* computer only (the mobile sheet below keeps its own layout): the attack/build list fills the rest of the side panel */
+    @media (min-width: 701px) and (not ((pointer: coarse) and (max-height: 520px))) {
+      /* shortcut: the box never shrinks below its content (it used to overflow onto the army section below); the panel scrolls instead, the list keeps its 46vh max */
+      #panel:has(.menu-box .scroll) { display: flex; flex-direction: column; overflow-y: auto; }
+      #panel:has(.menu-box .scroll) > h1, #panel:has(.menu-box .scroll) > .res, #panel:has(.menu-box .scroll) > .menus { flex-shrink: 0; }
+    }
+    .sbar { position: absolute; top: 4px; bottom: 4px; right: 0; width: 8px; border-radius: 6px; background: #2b1d14; pointer-events: none; }
+    .sbar.h { top: auto; left: 4px; right: 4px; bottom: 0; width: auto; height: 8px; }
+    .sbar[hidden] { display: none; }
+    .sbar b { position: absolute; left: 0; right: 0; border-radius: 6px; background: #ffd84a; box-shadow: 0 0 0 1px #2b1d14; }
+    .sbar.h b { top: 0; bottom: 0; left: 0; right: auto; }
+    .row { display: flex; gap: 8px; }
+    .row button { text-align: center; }
+    button.compact { padding: 4px 8px; font-size: 13px; }
+    button.compact small { display: inline; margin-left: 4px; }
+    .hint { color: #b8c890; font-style: italic; }
+    .err { color: #ff9a8a; font-weight: bold; }
+    .big { font-size: 32px; color: #ffd84a; margin: 4px 0; }
+    /* ---- Mobile: full-screen map, resources on top, big buttons at the bottom, sheets that slide up */
+    @media (max-width: 700px), (pointer: coarse) and (max-height: 520px) {
+      html, body { height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      body { display: block; }
+      #game { position: fixed; inset: 0; }
+      #panel { position: fixed; left: 8px; right: 8px; bottom: calc(86px + env(safe-area-inset-bottom)); width: auto; max-height: 52dvh; padding: 10px;
+        border: 0; box-shadow: none; background: transparent; overflow-y: auto; pointer-events: none; -webkit-overflow-scrolling: touch; }
+      #panel > * { pointer-events: auto; }
+      #panel:has(.sel-box, .menu-box, .deploy, .result) { background: linear-gradient(rgba(58, 42, 26, .97), rgba(42, 29, 18, .97)); border: 4px solid #6d4a26; border-radius: 18px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, .5); } /* no transform animation here: it would pull the fixed top/bottom bars inside the sheet */
+      #panel > h1:first-child, #panel .extra { display: none; }
+      .res { pointer-events: none; position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; margin: 0; gap: 6px; font-size: 15px; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-width: calc(100vw - 16px); }
+      .res-row { display: contents; } /* mobile: the pills flow together; only a line break after the 2nd row's start */
+      .res-row:nth-child(2)::before { content: ''; flex-basis: 100%; }
+      .army-sheet { display: block; }
+      .res > * { pointer-events: auto; } /* the bar's box spans the top of the screen when it wraps: only its pills take taps */
+      .res-row > span, .res .armypill { pointer-events: auto; background: rgba(28, 20, 12, .85); border: 2px solid #6d4a26; border-radius: 20px; padding: 3px 10px 3px 4px; display: flex; align-items: center; gap: 4px; }
+      .res img { width: 22px; height: 22px; }
+      .menus { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); margin: 0; gap: 8px; grid-template-columns: repeat(4, 1fr); } /* mobile: one row at the bottom */
+      .menus > :nth-child(n+3) { grid-column: auto; }
+      .menus > :nth-child(2) { order: 2; } .menus > :nth-child(3) { order: 1; } .menus > :nth-child(4) { order: 3; } /* keeps the old order: Construire, Attaquer, Améliorer, Récolter */
+      .menus button.menu-btn { min-height: 66px; font-size: 15px; border-radius: 16px; box-shadow: 0 4px 0 #2b1d14; }
+      .sel-box, .menu-box { margin: 0; border: 0; background: none; padding: 0; }
+      /* building info open: the history button and its list would land inside that sheet; deselect to see them */
+      #panel:has(.sel-box) > button[data-act="history"], #panel:has(.sel-box) > .menu-box:has(> button[data-act="history"]) { display: none; }
+      button { min-height: 48px; }
+      button.info { width: 44px; height: 44px; min-height: 44px; }
+      #settings { top: calc(8px + env(safe-area-inset-top)); left: 8px; } /* same top as the resource pills */
+      #settings .gear { min-height: 0; padding: 4px 10px; font-size: 14px; }
+      #settings .lbl { display: none; } /* mobile: the gear emoji alone */
+      #settings .sp { width: min(260px, calc(100vw - 16px)); }
+      #settings .who button, #settings .sound button { min-height: 44px; white-space: nowrap; }
+      .float { font-size: 18px; }
+      .menus .arr { display: none; }
+      .menu-box.drop { animation: rise .25s ease-out; }
+      @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+      button.cancel-x { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 30px; line-height: 1; box-shadow: 0 4px 0 #6a1410, 0 6px 16px rgba(0,0,0,.4); }
+      button.cancel-x span { display: none; }
+      .deploy, #panel { touch-action: pan-x pan-y; }
+      /* attack: troops in one horizontal row, swipe to see more */
+      .deploy { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+      .scroll { max-height: 30dvh; }
+      /* building panels with a list (barracks, lab): the list takes all the room left in the sheet */
+      /* the attack and build menus too: their list must end above the bottom bar, not under it */
+      #panel:has(.sel-box .scroll, .menu-box .scroll) { height: 62dvh; max-height: 62dvh; overflow: hidden; display: flex; flex-direction: column; }
+      .sel-box:has(.scroll), .menu-box:has(.scroll) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .sel-box:has(.scroll) > p { margin: 4px 0; }
+      .sel-box .scroll-wrap, .menu-box .scroll-wrap { flex: 1; min-height: 0; }
+      .sel-box .scroll, .menu-box .scroll { max-height: 100%; height: 100%; }
+      .deploy button { flex: 0 0 auto; width: 128px; margin: 0; grid-template-columns: 1fr; text-align: center; font-size: 12px; }
+      .deploy button img { grid-row: auto; justify-self: center; }
+      #panel:has(.deploy) { bottom: calc(8px + env(safe-area-inset-bottom)); }
+      #panel:has(.deploy) .hint, #panel:has(.deploy) h2 { display: none; }
+      #panel:has(.deploy) h1, #panel h1.result { display: block; font-size: 16px; margin: 0; }
+      .status { margin: 4px 0 8px; font-weight: 700; }
+      button.retreat { text-align: center; }
+      .upg > span { font-size: 14px; } /* mobile keeps the bigger text */
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <aside id="panel">Chargement…</aside>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
