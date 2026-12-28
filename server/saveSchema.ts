@@ -19,7 +19,7 @@ export function withoutSecrets<T extends { raid?: unknown }>(save: T): T {
 /** Fields the server sets during attacks, searches and battles: a client cannot write them, so the stored values are kept (none on a new save). */
 export function keepServerFields(body: unknown, stored: unknown): unknown {
   const s = obj(stored) ? stored : {};
-  return { ...(body as object), raidShieldUntil: s.raidShieldUntil, baseCooldown: s.baseCooldown, goblinAttack: s.goblinAttack,
+  return { ...(body as object), raidShieldUntil: s.raidShieldUntil, baseCooldown: s.baseCooldown, goblinLoot: s.goblinLoot, goblinAttack: s.goblinAttack,
     attack: s.attack, scouted: s.scouted, searched: s.searched, fielded: s.fielded, battleSeed: s.battleSeed, stars: s.stars, raid: s.raid, history: s.history };
 }
 

@@ -5,7 +5,7 @@
 import pg from 'pg';
 import { migrate, type Save } from '../src/economy.ts';
 
-const STATE_KEYS = ['v', 'nextId', 'queue', 'unlocking', 'unlockingAir', 'unlockingNecro', 'research', 'stars', 'baseCooldown',
+const STATE_KEYS = ['v', 'nextId', 'queue', 'unlocking', 'unlockingAir', 'unlockingNecro', 'research', 'stars', 'baseCooldown', 'goblinLoot',
   'raidShieldUntil', 'goblinAttack', 'scouted', 'attack', 'searched', 'fielded', 'battleSeed', 'raid'] as const;
 const CHILD_TABLES = ['buildings', 'troops', 'troop_levels', 'unlocked_troops', 'ruins', 'raids', 'attacks'];
 

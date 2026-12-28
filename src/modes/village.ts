@@ -4,6 +4,7 @@ import {
   armyCap, armySize, campHousing, canAfford, canPlace, countOf, hasBarracks, pending,
   stats, tick, trainCost, trainMs, baseReady, hqLevel, roundLeft, SEARCH_COST, troopLevel, upgradeBlock, barracksLevel, labNeeded, unlocked, workingLevel, type Building, type VillageAction,
   storeCap, troopUnlocked, workersFree, workersTotal, maxCount, trainerOf, unlockSlot,
+  goblinLeft,
 } from '../economy.ts';
 import { Bar, animate, floatText, setMode, toWorld, world, type Mode, type Tile } from '../three/engine.ts';
 import { BUILDING_TOP, cyl, box, ghostOf } from '../three/models.ts';
@@ -334,7 +335,7 @@ export function villageMode(): Mode {
     } else if (act === 'attack') {
       const base = GOBLIN_BASES.find(b => b.id === arg)!;
       sendAction({ action: 'goblinAttack', id: base.id }, 'Attaque impossible : base en repos ou aucune troupe.').then(r => {
-        if (r) setMode(() => attackMode({ ...base, goblin: true }, () => setMode(villageMode))); // the server starts the 4 h rest first
+        if (r) setMode(() => attackMode({ ...base, loot: goblinLeft(save, base), goblin: true }, () => setMode(villageMode))); // the server starts the 4 h rest first
       });
     } else if (act === 'tab') {
       attackTab = attackTab === arg ? null : (arg as 'goblin' | 'player' | 'search');
@@ -485,7 +486,8 @@ export function villageMode(): Mode {
     const bases = GOBLIN_BASES.map(b => {
       const s = save.stars[b.id] ?? 0, ok = baseReady(save, b.id, now);
       const rest = ok ? '' : ` · en repos, dispo dans ${Math.ceil(((save.baseCooldown?.[b.id] ?? 0) - now) / 3600_000)} h`;
-      return `<button data-act="attack" data-arg="${b.id}" ${ready && ok ? '' : 'disabled'}><img src="${spriteUrl('g_hq')}" alt="">${b.name}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}${rest} · butin ${b.loot.gold} or / ${b.loot.chicken} poulets${b.loot.emerald ? ` / ${b.loot.emerald} émeraudes` : ''}</small></button>`;
+      const left = goblinLeft(save, b);
+      return `<button data-act="attack" data-arg="${b.id}" ${ready && ok ? '' : 'disabled'}><img src="${spriteUrl('g_hq')}" alt="">${b.name}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}${rest} · butin ${left.gold ?? 0} or / ${left.chicken ?? 0} poulets${left.emerald ? ` / ${left.emerald} émeraudes` : ''}</small></button>`;
     }).join('');
     const canSearch = canAfford(save, searchCost) && SEARCH_BASES.some(b => b.hut === hut && baseReady(save, b.id, now));
     const noBaseLeft = !SEARCH_BASES.some(b => b.hut === hut && baseReady(save, b.id, now)); // all attacked: each rests 4 h

@@ -1,6 +1,6 @@
 // Village state and timer logic. Timers are wall-clock timestamps so production continues while offline.
 import { replayBattle } from './combat.ts';
-import { BUILDINGS, GOBLIN_BASES, SEARCH_BASES, GRID, RESOURCES, TROOPS, centred, troopMaxLevel, type Cost, type Placement, type Trainer, type Level, type Res } from './data.ts';
+import { BUILDINGS, GOBLIN_BASES, SEARCH_BASES, GRID, RESOURCES, TROOPS, centred, troopMaxLevel, type Cost, type GoblinBase, type Placement, type Trainer, type Level, type Res } from './data.ts';
 
 /** `level` is the level being built/reached; while now < readyAt the building works at level - 1 (0 = not built yet). */
 export interface Building { id: number; type: string; x: number; y: number; level: number; readyAt: number; collectedAt: number }
@@ -21,6 +21,7 @@ export interface Save {
   raids: Raid[]; // attacks this village suffered, shown to the owner until dismissed
   history: AttackRecord[]; // every attack this village suffered, oldest first: kept after the raids are dismissed
   baseCooldown?: Record<string, number>; // goblin base id -> time it can be attacked again
+  goblinLoot?: Record<string, Partial<Record<Res, number>>>; // goblin base id -> loot still in it (missing = its full loot)
   raidShieldUntil?: number; // after a player's attack, this village cannot be attacked by players until this time
   goblinAttack?: string | null; // goblin base under attack: its battle end is the only one counted
   scouted?: { baseId: string; loot: Cost } | null; // the base found by the last search, with its rolled loot
@@ -223,6 +224,8 @@ export const BASE_COOLDOWN_MS = 4 * 3600_000;
 /** A player's village attacked by another player is safe from attacks for this long. */
 export const RAID_SHIELD_MS = 6 * 3600_000;
 export const baseReady = (s: Save, id: string, now: number) => (s.baseCooldown?.[id] ?? 0) <= now;
+/** What a goblin base still holds: each attack takes a share of it, and what is taken is gone for good. */
+export const goblinLeft = (s: Save, base: GoblinBase): Partial<Record<Res, number>> => s.goblinLoot?.[base.id] ?? base.loot;
 
 /** Pays to search: a random base of the player's hut level that is not on cooldown. Its loot is the base's fixed value. */
 export function searchBase(s: Save, now: number): boolean {
@@ -269,11 +272,14 @@ export function finishBattle(s: Save, drops: { kind: string; x: number; y: numbe
   if (!base || (goblinId ? s.goblinAttack !== goblinId : !s.attack) || !s.fielded?.length) return false;
   const played = matchDrops(s, drops);
   if (!played) return false;
-  const battle = replayBattle(base.buildings, base.loot, s.battleSeed ?? 0, played, steps);
+  const loot = goblinId ? goblinLeft(s, base) : base.loot;
+  const battle = replayBattle(base.buildings, loot, s.battleSeed ?? 0, played, steps);
   s.fielded = [];
   if (goblinId) { s.goblinAttack = null; s.stars[goblinId] = Math.max(s.stars[goblinId] ?? 0, battle.stars()); }
   else s.attack = null;
-  for (const r of RESOURCES) gain(s, r, Math.min(battle.taken(r), base.loot[r] ?? 0), now);
+  const taken = Object.fromEntries(RESOURCES.map(r => [r, Math.min(battle.taken(r), loot[r] ?? 0)])) as Record<Res, number>;
+  for (const r of RESOURCES) gain(s, r, taken[r], now);
+  if (goblinId) s.goblinLoot = { ...s.goblinLoot, [goblinId]: Object.fromEntries(RESOURCES.map(r => [r, (loot[r] ?? 0) - taken[r]])) };
   return true;
 }
 

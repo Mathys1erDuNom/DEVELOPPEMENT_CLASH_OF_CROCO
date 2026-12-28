@@ -186,6 +186,19 @@ test('a battle gives at most the loot of its base, the server plays it, and the 
   assert.equal(parseAction({ action: 'battleEnd', deploys: [{ kind: 'nope', x: 1, y: 1, at: 0 }], steps: 10 }), null); // unknown troop
 });
 
+test('a goblin base loot is taken once: after it is emptied, an attack gives nothing', () => {
+  const s = newSave(T);
+  s.troops = { croco: 5 };
+  const base = GOBLIN_BASES[0];
+  s.goblinLoot = { [base.id]: {} }; // every resource already taken
+  const gold = s.gold, chicken = s.chicken;
+  assert.equal(applyAction(s, { action: 'goblinAttack', id: base.id }, T).ok, true);
+  assert.equal(applyAction(s, { action: 'deploy', kind: 'croco' }, T).ok, true);
+  assert.equal(applyAction(s, { action: 'battleEnd', deploys: [drop('croco')], steps: FULL, goblinId: base.id }, T).ok, true);
+  assert.equal(s.gold, gold);
+  assert.equal(s.chicken, chicken);
+});
+
 test('a battle replayed from its seed and drops gives the same result every time', () => {
   const base = GOBLIN_BASES[0];
   const drops = [drop('croco'), { kind: 'croco', x: 1, y: 3, level: 1, at: 30 }];
