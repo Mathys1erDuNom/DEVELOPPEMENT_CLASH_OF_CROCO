@@ -427,12 +427,23 @@ export function startRaid(attacker: Save, uid: string, victim: Save, now: number
 }
 
 /** The raid is over: the server replays the battle from the fight kept at its start and the drops the attacker sent. The victim loses what the battle took, and the attacker gets it. False when the drops do not match the troops sent, or nothing was dropped. */
-/** Trophies a raid moves, per star, scaled by the victim's trophies over the attacker's (+100 so a new player still counts): hitting a stronger player pays more. Nothing without a star. */
-export const TROPHIES_PER_STAR = 10;
-export function raidTrophies(stars: number, attacker: number, victim: number): number {
-  if (!stars) return 0;
-  const ratio = Math.min(2, Math.max(0.5, (victim + 100) / (attacker + 100)));
-  return Math.max(1, Math.round(stars * TROPHIES_PER_STAR * ratio));
+/** Trophy paliers for a 3-star raid, by the victim's trophies minus the attacker's: [from this difference, the attacker gains, the victim loses]. Sorted from the lowest difference up. */
+export const TROPHY_PALIERS: [number, number, number][] = [
+  [-Infinity, 5, 5],
+  [-100, 15, 8],
+  [-50, 22, 11],
+  [-20, 27, 13],
+  [0, 30, 15], // equal trophies: 30 gained, 15 lost
+  [20, 32, 20],
+  [50, 35, 25],
+  [100, 35, 35],
+];
+/** What a raid moves: the palier of the difference, scaled by stars / 3 (fewer stars, less), kept between 5 and 35. Nothing without a star. */
+export function raidTrophies(stars: number, attacker: number, victim: number): { gain: number; loss: number } {
+  if (!stars) return { gain: 0, loss: 0 };
+  const [, gain, loss] = TROPHY_PALIERS.filter(([from]) => victim - attacker >= from).at(-1)!;
+  const scale = (v: number) => Math.min(35, Math.max(5, Math.round((v * stars) / 3)));
+  return { gain: scale(gain), loss: scale(loss) };
 }
 
 /** Returns what the attacker took (the server's figures, shown to the player) and the trophies it won, or null when the raid did not happen. */
@@ -444,8 +455,8 @@ export function finishRaid(attacker: Save, victim: Save, drops: { kind: string; 
   if (!fight || !played?.length || (victim.raidShieldUntil ?? 0) > now) return null;
   const battle = replayBattle(fight.layout, fight.loot, fight.seed, played, steps);
   const stars = battle.stars();
-  const won = raidTrophies(stars, attacker.trophies, victim.trophies);
-  const lost = Math.min(won, victim.trophies); // a village never goes below 0
+  const { gain: won, loss } = raidTrophies(stars, attacker.trophies, victim.trophies);
+  const lost = Math.min(loss, victim.trophies); // a village never goes below 0
   attacker.trophies += won;
   victim.trophies -= lost;
   const taken = applyRaid(victim, battle.destroyedRefs(), Object.fromEntries(RESOURCES.map(r => [r, battle.stockTaken(r)])) as Record<Res, number>, by);

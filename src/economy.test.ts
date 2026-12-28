@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import { SEARCH_BASES, TROOPS } from './data.ts';
 import { raidTrophies, roundLeft, searchBase, startBaseAttack } from './economy.ts';
 
-test('raid trophies: nothing without a star, more against a stronger player, never less than 1 with a star', () => {
-  assert.equal(raidTrophies(0, 100, 100), 0);
-  assert.equal(raidTrophies(3, 100, 100), 30); // equal trophies: 10 per star
-  assert.equal(raidTrophies(3, 100, 300), 60); // victim twice as strong (ratio capped at 2)
-  assert.equal(raidTrophies(3, 300, 100), 15); // attacker much stronger: ratio floored at 0.5
-  assert.equal(raidTrophies(1, 10_000, 0), 5);
-  assert.equal(raidTrophies(1, 0, 0), 10); // a player with no trophies still gains
+test('raid trophies: palier by the trophy difference, scaled by stars, always between 5 and 35', () => {
+  assert.deepEqual(raidTrophies(0, 100, 100), { gain: 0, loss: 0 }); // no star, no trophies
+  assert.deepEqual(raidTrophies(3, 100, 100), { gain: 30, loss: 15 }); // equal trophies, 3 stars
+  assert.deepEqual(raidTrophies(3, 100, 200), { gain: 35, loss: 35 }); // victim 100 stronger: top palier
+  assert.deepEqual(raidTrophies(3, 100, 0), { gain: 15, loss: 8 }); // victim 100 weaker
+  assert.deepEqual(raidTrophies(3, 1000, 0), { gain: 5, loss: 5 }); // far weaker victim: bottom palier
+  assert.deepEqual(raidTrophies(1, 100, 100), { gain: 10, loss: 5 }); // one star: a third
+  assert.deepEqual(raidTrophies(1, 1000, 0), { gain: 5, loss: 5 }); // never below 5
 });
 import assert from 'node:assert/strict';
 import { addTroopsToQueue, applyRaid, cancelTroop, dismissTroop, collect, countOf, gain, migrate, newSave, placeBuilding, storeCap, tick, trainMs, unlockTroop, upgradeBlock, upgradeTroop, workersFree, workersTotal, type Save } from './economy.ts';

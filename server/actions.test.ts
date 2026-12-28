@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAction, battleTooFast, parseAction } from './actions.ts';
-import { canPlace, finishRaid, newSave, startRaid, type Save } from '../src/economy.ts';
+import { canPlace, finishRaid, newSave, raidTrophies, startRaid, type Save } from '../src/economy.ts';
 import { replayBattle } from '../src/combat.ts';
 import { GOBLIN_BASES, GRID, RESOURCES, TROOPS } from '../src/data.ts';
 
@@ -228,8 +228,10 @@ test('a raid is replayed by the server: the victim loses what the battle took, a
   assert.ok((victim.raidShieldUntil ?? 0) > T + 1000);
   const rec = victim.history.at(-1)!; // the victim keeps the attack in its history
   assert.deepEqual({ by: rec.by, byUid: rec.byUid, troops: rec.troops, gold: rec.gold, at: rec.at }, { by: 'Attaquant', byUid: 'uid-a', troops: { croco: 1 }, gold: lost, at: T + 1000 });
-  assert.equal(attacker.trophies - 100, 100 - victim.trophies); // the attacker wins what the victim loses (0 when the raid took no star)
-  assert.equal(rec.trophies, 100 - victim.trophies);
+  const palier = raidTrophies(rec.stars, 100, 100); // equal trophies: the palier of the stars taken
+  assert.equal(attacker.trophies - 100, palier.gain);
+  assert.equal(100 - victim.trophies, palier.loss);
+  assert.equal(rec.trophies, palier.loss);
 });
 
 test('a raid is refused, and the victim keeps everything, when the drops were not sent or the village is protected', () => {
