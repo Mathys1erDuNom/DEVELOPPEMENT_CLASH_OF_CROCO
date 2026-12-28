@@ -218,7 +218,7 @@ export const BUILDINGS: Record<string, BuildingDef> = {
     lab: true,
     maxLevelByHut: [1, 2, 3, 4, 5],
     levels: [
-      { cost: { gold: 350}, sec: 30, hp: 500 },
+      { cost: { gold: 350}, sec: 35, hp: 500 },
       { cost: { gold: 800}, sec: 300, hp: 700 },
       { cost: { gold: 2200}, sec: 600, hp: 900 },
       { cost: { gold: 5000}, sec: 3600, hp: 1100 },
