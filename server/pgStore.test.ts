@@ -23,8 +23,8 @@ test('a village with troops, ruins, raids and battle state comes back unchanged'
 test('the attacks come back with their attacker, troops and loot, in order', () => {
   const s = newSave(1_000_000);
   s.history = [
-    { at: 1_000_000, byUid: 'u1', by: 'Ana', stars: 2, pct: 60, troops: { croco: 3, crocoSarbacane: 1 }, gold: 100, chicken: 5, emerald: 1 },
-    { at: 1_000_500, byUid: 'u2', by: 'Bo', stars: 0, pct: 0, troops: { croco: 1 }, gold: 0, chicken: 0, emerald: 0 },
+    { at: 1_000_000, byUid: 'u1', by: 'Ana', stars: 2, pct: 60, troops: { croco: 3, crocoSarbacane: 1 }, trophies: 20, gold: 100, chicken: 5, emerald: 1 },
+    { at: 1_000_500, byUid: 'u2', by: 'Bo', stars: 0, pct: 0, troops: { croco: 1 }, trophies: 0, gold: 0, chicken: 0, emerald: 0 },
   ];
   assert.deepEqual(viaTables(s).history, s.history);
 });

@@ -248,10 +248,10 @@ app.post<{ Params: { uid: string }; Body: { deploys?: unknown; steps?: unknown }
     if (!victim || !mine) return reply.code(404).send({ error: 'not found' });
     const m = migrate(mine), v = migrate(victim);
     const fought = m.raid?.uid === uid;
-    const taken = fought ? finishRaid(m, v, b.deploys, b.steps, a.by, a.byUid, Date.now()) : null;
+    const raid = fought ? finishRaid(m, v, b.deploys, b.steps, a.by, a.byUid, Date.now()) : null;
     await store.put(saveKey(s.uid), m);
     if (fought) await store.put(saveKey(uid), v); // the victim's village changes when the battle was played: its history records it even when nothing was taken
-    return { ok: !!taken, taken }; // the server's figures: the attacker's end screen shows these
+    return { ok: !!raid, taken: raid?.taken ?? null, trophies: raid?.trophies ?? 0 }; // the server's figures: the attacker's end screen shows these
   });
 });
 

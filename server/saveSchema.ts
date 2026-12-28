@@ -19,7 +19,7 @@ export function withoutSecrets<T extends { raid?: unknown }>(save: T): T {
 /** Fields the server sets during attacks, searches and battles: a client cannot write them, so the stored values are kept (none on a new save). */
 export function keepServerFields(body: unknown, stored: unknown): unknown {
   const s = obj(stored) ? stored : {};
-  return { ...(body as object), raidShieldUntil: s.raidShieldUntil, baseCooldown: s.baseCooldown, goblinLoot: s.goblinLoot, goblinAttack: s.goblinAttack,
+  return { ...(body as object), trophies: s.trophies, raidShieldUntil: s.raidShieldUntil, baseCooldown: s.baseCooldown, goblinLoot: s.goblinLoot, goblinAttack: s.goblinAttack,
     attack: s.attack, scouted: s.scouted, searched: s.searched, fielded: s.fielded, battleSeed: s.battleSeed, stars: s.stars, raid: s.raid, history: s.history };
 }
 
@@ -28,6 +28,7 @@ export function isValidSave(b: unknown): boolean {
   if (!obj(b) || b.v !== 1) return false;
   if (!['gold', 'chicken'].every(r => int(b[r], 0, MAX_RES))) return false;
   if (!opt(b.emerald, v => int(v, 0, MAX_RES))) return false;
+  if (!opt(b.trophies, v => int(v, 0, MAX_RES))) return false;
   if (!['queue', 'ruins', 'raids', 'history', 'unlockedTroops'].every(k => opt(b[k], Array.isArray))) return false;
   if (!obj(b.troops) || !Object.entries(b.troops).every(([k, v]) => Object.hasOwn(TROOPS, k) && int(v, 0, 1e4))) return false;
   if (!Array.isArray(b.buildings) || b.buildings.length > 500) return false;

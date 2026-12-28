@@ -6,7 +6,7 @@ import pg from 'pg';
 import { migrate, type Save } from '../src/economy.ts';
 
 const STATE_KEYS = ['v', 'nextId', 'queue', 'unlocking', 'unlockingAir', 'unlockingNecro', 'research', 'stars', 'baseCooldown', 'goblinLoot',
-  'raidShieldUntil', 'goblinAttack', 'scouted', 'attack', 'searched', 'fielded', 'battleSeed', 'raid'] as const;
+  'raidShieldUntil', 'goblinAttack', 'scouted', 'attack', 'searched', 'fielded', 'battleSeed', 'raid', 'trophies'] as const;
 const CHILD_TABLES = ['buildings', 'troops', 'troop_levels', 'unlocked_troops', 'ruins', 'raids', 'attacks'];
 
 export interface Parts {
@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS raids (save_id TEXT NOT NULL REFERENCES saves(id) ON 
 CREATE TABLE IF NOT EXISTS attacks (save_id TEXT NOT NULL REFERENCES saves(id) ON DELETE CASCADE, pos INTEGER NOT NULL,
   attacked_at BIGINT NOT NULL, attacker_uid TEXT NOT NULL, attacker_name TEXT NOT NULL, stars INTEGER NOT NULL, pct INTEGER NOT NULL,
   troops JSONB NOT NULL, gold INTEGER NOT NULL, chicken INTEGER NOT NULL, emerald INTEGER NOT NULL, PRIMARY KEY (save_id, pos));
+ALTER TABLE attacks ADD COLUMN IF NOT EXISTS trophies INTEGER NOT NULL DEFAULT 0; -- trophies lost in each attack; older rows lost none
 CREATE TABLE IF NOT EXISTS save_state (save_id TEXT PRIMARY KEY REFERENCES saves(id) ON DELETE CASCADE, state JSONB NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, avatar TEXT NOT NULL,
@@ -103,8 +104,8 @@ async function writeParts(c: pg.PoolClient, id: string, p: Parts) {
   await c.query('INSERT INTO raids SELECT $1, * FROM unnest($2::int[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[])',
     [id, ra.map((_, i) => i), ra.map(x => x.by), ra.map(x => x.buildings), ra.map(x => x.gold), ra.map(x => x.chicken), ra.map(x => x.emerald)]);
   for (const [i, h] of (p.history ?? []).entries()) // one row per attack: the history only grows, a few rows per raid
-    await c.query('INSERT INTO attacks VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
-      [id, i, h.at, h.byUid, h.by, h.stars, h.pct, JSON.stringify(h.troops), h.gold, h.chicken, h.emerald]);
+    await c.query('INSERT INTO attacks VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+      [id, i, h.at, h.byUid, h.by, h.stars, h.pct, JSON.stringify(h.troops), h.gold, h.chicken, h.emerald, h.trophies]);
 }
 
 async function readParts(c: pg.PoolClient, id: string): Promise<Parts | null> {
@@ -124,7 +125,7 @@ async function readParts(c: pg.PoolClient, id: string): Promise<Parts | null> {
     ruins: await rows('SELECT type, x, y, level FROM ruins WHERE save_id = $1 ORDER BY pos'),
     raids: await rows('SELECT by_name AS by, buildings, gold, chicken, emerald FROM raids WHERE save_id = $1 ORDER BY pos'),
     history: await rows(`SELECT attacked_at::float8 AS "at", attacker_uid AS "byUid", attacker_name AS "by", stars, pct, troops,
-      gold, chicken, emerald FROM attacks WHERE save_id = $1 ORDER BY pos`),
+      gold, chicken, emerald, trophies FROM attacks WHERE save_id = $1 ORDER BY pos`),
     state: st.state,
   };
 }

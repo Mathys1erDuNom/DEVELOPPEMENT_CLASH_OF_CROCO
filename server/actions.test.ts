@@ -210,8 +210,8 @@ test('a battle replayed from its seed and drops gives the same result every time
 });
 
 test('a raid is replayed by the server: the victim loses what the battle took, and the attacker gets it', () => {
-  const victim = newSave(T); // 250 gold and 250 chicken: the attacker sees and can take half of each
-  const attacker = newSave(T);
+  const victim = { ...newSave(T), trophies: 100 }; // 250 gold and 250 chicken: the attacker sees and can take half of each
+  const attacker = { ...newSave(T), trophies: 100 };
   attacker.troops = { croco: 1 };
   const fight = startRaid(attacker, 'v', victim, T);
   assert.ok(fight);
@@ -228,6 +228,8 @@ test('a raid is replayed by the server: the victim loses what the battle took, a
   assert.ok((victim.raidShieldUntil ?? 0) > T + 1000);
   const rec = victim.history.at(-1)!; // the victim keeps the attack in its history
   assert.deepEqual({ by: rec.by, byUid: rec.byUid, troops: rec.troops, gold: rec.gold, at: rec.at }, { by: 'Attaquant', byUid: 'uid-a', troops: { croco: 1 }, gold: lost, at: T + 1000 });
+  assert.equal(attacker.trophies - 100, 100 - victim.trophies); // the attacker wins what the victim loses (0 when the raid took no star)
+  assert.equal(rec.trophies, 100 - victim.trophies);
 });
 
 test('a raid is refused, and the victim keeps everything, when the drops were not sent or the village is protected', () => {

@@ -297,7 +297,7 @@ export const BUILDINGS: Record<string, BuildingDef> = {
     name: 'Lance-harpons anti-air',
     size: 2,
     max: 2,
-    maxByHut: [0, 0, 1, 2, 2],
+    maxByHut: [0, 0, 1, 2, 3],
     maxLevelByHut: [0, 0, 2, 4, 5],
     hutRequired: 3,
     defense: true,
